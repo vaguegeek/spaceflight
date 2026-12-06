@@ -1,0 +1,295 @@
+"use strict";
+
+var canvas;
+var gl;
+
+var numTimesToSubdivide = 3;
+
+var index = 0;
+
+var pointsArray = [];
+var normalsArray = [];
+var heightsArray = [];
+
+
+var near = -10;
+var far = 10;
+var radius = 1.5;
+var theta  = 0.0;
+var phi    = 0.0;
+var dr = 5.0 * Math.PI/180.0;
+
+var left = -3.0;
+var right = 3.0;
+var ytop =3.0;
+var bottom = -3.0;
+
+var va = vec4(0.0, 0.0, -1.0,1);
+var vb = vec4(0.0, 0.942809, 0.333333, 1);
+var vc = vec4(-0.816497, -0.471405, 0.333333, 1);
+var vd = vec4(0.816497, -0.471405, 0.333333,1);
+
+var lightPosition = vec4(1.0, 1.0, 1.0, 0.0 );
+var lightAmbient = vec4(0.2, 0.2, 0.2, 1.0 );
+var lightDiffuse = vec4( 1.0, 1.0, 1.0, 1.0 );
+var lightSpecular = vec4( 1.0, 1.0, 1.0, 1.0 );
+
+var materialAmbient = vec4( 1.0, 1.0, 1.0, 1.0 );
+var materialDiffuse = vec4( 1.0, 1.0, 1.0, 1.0 );
+var materialSpecular = vec4( 1.0, 1.0, 1.0, 1.0 );
+var materialShininess = 20.0;
+
+var ctm;
+var ambientColor, diffuseColor, specularColor;
+
+var modelViewMatrix, projectionMatrix;
+var modelViewMatrixLoc, projectionMatrixLoc;
+
+var normalMatrix, normalMatrixLoc;
+
+var eye;
+var at = vec3(0.0, 0.0, 0.0);
+var up = vec3(0.0, 1.0, 0.0);
+
+var step = 2;
+var spin = 1.0;
+var k = 0.08; 
+var heightData, heightW, heightH; 
+
+function triangle(a, b, c) {
+
+     pointsArray.push(a);
+     pointsArray.push(b);
+     pointsArray.push(c);
+
+     var n = normalize(cross(subtract(b, a), subtract(c, a)));
+
+          // normals are vectors
+
+     normalsArray.push(n[0], n[1], n[2], 0.0);
+     normalsArray.push(n[0], n[1], n[2], 0.0);
+     normalsArray.push(n[0], n[1], n[2], 0.0);
+
+     index += 3;
+}
+
+// 이미지를 불러와서 픽셀 값을 배열로 꺼내두기
+function loadHeightMap(src, callback) {
+    var img = new Image();
+    img.onload = function () {
+        var c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        var ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        heightData = ctx.getImageData(0, 0, img.width, img.height).data;
+        heightW = img.width;
+        heightH = img.height;
+        callback();
+    };
+    img.src = src;
+}
+
+function height(lat, lon) {
+    // (위도, 경도) → 이미지 좌표 (0~1)
+    var u = ((((180 - lon) % 360) + 360) % 360) / 360;
+    var v = (90 - lat) / 180;
+
+    // 0~1 → 픽셀 번호
+    var px = Math.min(heightW - 1, Math.floor(u * heightW));
+    var py = Math.min(heightH - 1, Math.floor(v * heightH));
+
+    // 그 픽셀의 밝기(0~255)를 0~1로
+    return heightData[4 * (py * heightW + px)] / 255;
+}
+
+function spherePoint(lat, lon) {
+    var phi    = radians(lat);
+    var lambda = radians(lon);
+
+    var r = 1 + k * height(lat, lon);
+
+    var x = r * Math.cos(phi) * Math.cos(lambda);
+    var y = r * Math.sin(phi);
+    var z = r * Math.cos(phi) * Math.sin(lambda);
+
+    return vec4(x, y, z, 1.0);
+}
+
+function makeGlobe() {
+    for (var i = 0; i < 180 / step; i++) {
+        for (var j = 0; j < 360 / step; j++) {
+
+            var lat = -90 + i * step;
+            var lon = j * step;
+
+            var bl = spherePoint(lat, lon);                 
+            var br = spherePoint(lat, lon + step);          
+            var tl = spherePoint(lat + step, lon);          
+            var tr = spherePoint(lat + step, lon + step);   
+
+            var hbl = height(lat, lon);
+            var hbr = height(lat, lon + step);
+            var htl = height(lat + step, lon);
+            var htr = height(lat + step, lon + step);
+
+            triangle(tl, tr, bl);
+            heightsArray.push(htl, htr, hbl);
+            
+            triangle(tr, br, bl);
+            heightsArray.push(htr, hbr, hbl);        }
+    }
+}
+
+
+function divideTriangle(a, b, c, count) {
+    if ( count > 0 ) {
+
+        var ab = mix( a, b, 0.5);
+        var ac = mix( a, c, 0.5);
+        var bc = mix( b, c, 0.5);
+
+        ab = normalize(ab, true);
+        ac = normalize(ac, true);
+        bc = normalize(bc, true);
+
+        divideTriangle( a, ab, ac, count - 1 );
+        divideTriangle( ab, b, bc, count - 1 );
+        divideTriangle( bc, c, ac, count - 1 );
+        divideTriangle( ab, bc, ac, count - 1 );
+    }
+    else {
+        triangle( a, b, c );
+    }
+}
+
+
+function tetrahedron(a, b, c, d, n) {
+    divideTriangle(a, b, c, n);
+    divideTriangle(d, c, b, n);
+    divideTriangle(a, d, b, n);
+    divideTriangle(a, c, d, n);
+}
+
+window.onload = function () {
+    loadHeightMap("srtm_ramp2.world.5400x2700.jpg", init);
+};
+
+function init() {
+    canvas = document.getElementById( "gl-canvas" );
+
+    gl = WebGLUtils.setupWebGL( canvas );
+    if ( !gl ) { alert( "WebGL isn't available" ); }
+
+    gl.viewport( 0, 0, canvas.width, canvas.height );
+    gl.clearColor( 1.0, 1.0, 1.0, 1.0 );
+
+    gl.enable(gl.DEPTH_TEST);
+
+    //
+    //  Load shaders and initialize attribute buffers
+    //
+    var program = initShaders( gl, "vertex-shader", "fragment-shader" );
+    gl.useProgram( program );
+
+
+    var ambientProduct = mult(lightAmbient, materialAmbient);
+    var diffuseProduct = mult(lightDiffuse, materialDiffuse);
+    var specularProduct = mult(lightSpecular, materialSpecular);
+
+
+    makeGlobe();
+
+    var nBuffer = gl.createBuffer();
+    gl.bindBuffer( gl.ARRAY_BUFFER, nBuffer);
+    gl.bufferData( gl.ARRAY_BUFFER, flatten(normalsArray), gl.STATIC_DRAW );
+
+    var vNormal = gl.getAttribLocation( program, "vNormal" );
+    gl.vertexAttribPointer( vNormal, 4, gl.FLOAT, false, 0, 0 );
+    gl.enableVertexAttribArray( vNormal);
+
+    var hBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, hBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(heightsArray), gl.STATIC_DRAW);
+
+    var vHeight = gl.getAttribLocation(program, "vHeight");
+    gl.vertexAttribPointer(vHeight, 1, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vHeight);
+
+    var vBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, flatten(pointsArray), gl.STATIC_DRAW);
+
+    var vPosition = gl.getAttribLocation( program, "vPosition");
+    gl.vertexAttribPointer(vPosition, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vPosition);
+
+    modelViewMatrixLoc = gl.getUniformLocation( program, "modelViewMatrix" );
+    projectionMatrixLoc = gl.getUniformLocation( program, "projectionMatrix" );
+    normalMatrixLoc = gl.getUniformLocation( program, "normalMatrix" );
+
+    document.getElementById("Button0").onclick = function(){radius *= 2.0;};
+    document.getElementById("Button1").onclick = function(){radius *= 0.5;};
+    document.getElementById("Button2").onclick = function(){theta += dr;};
+    document.getElementById("Button3").onclick = function(){theta -= dr;};
+    document.getElementById("Button4").onclick = function(){phi += dr;};
+    document.getElementById("Button5").onclick = function(){phi -= dr;};
+
+    document.getElementById("Button6").onclick = function(){
+        numTimesToSubdivide++;
+        index = 0;
+        pointsArray = [];
+        normalsArray = [];
+        init();
+    };
+    document.getElementById("Button7").onclick = function(){
+        if(numTimesToSubdivide) numTimesToSubdivide--;
+        index = 0;
+        pointsArray = [];
+        normalsArray = [];
+        init();
+    };
+
+
+    gl.uniform4fv( gl.getUniformLocation(program,
+       "ambientProduct"),flatten(ambientProduct) );
+    gl.uniform4fv( gl.getUniformLocation(program,
+       "diffuseProduct"),flatten(diffuseProduct) );
+    gl.uniform4fv( gl.getUniformLocation(program,
+       "specularProduct"),flatten(specularProduct) );
+    gl.uniform4fv( gl.getUniformLocation(program,
+       "lightPosition"),flatten(lightPosition) );
+    gl.uniform1f( gl.getUniformLocation(program,
+       "shininess"),materialShininess );
+
+    render();
+}
+
+
+function render() {
+
+    gl.clear( gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    eye = vec3(radius*Math.sin(theta)*Math.cos(phi),
+        radius*Math.sin(theta)*Math.sin(phi), radius*Math.cos(theta));
+
+    spin += 0.5;
+    modelViewMatrix = mult(lookAt(eye, at, up), rotateY(spin));
+
+    projectionMatrix = ortho(left, right, bottom, ytop, near, far);
+
+        normalMatrix = mat3(
+            modelViewMatrix[0][0], modelViewMatrix[0][1], modelViewMatrix[0][2],
+            modelViewMatrix[1][0], modelViewMatrix[1][1], modelViewMatrix[1][2],
+            modelViewMatrix[2][0], modelViewMatrix[2][1], modelViewMatrix[2][2]
+        );
+
+
+    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix) );
+    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix) );
+    gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(normalMatrix) );
+
+    gl.drawArrays(gl.TRIANGLES, 0, index);
+
+    window.requestAnimFrame(render);
+}
