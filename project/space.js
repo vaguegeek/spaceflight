@@ -56,6 +56,12 @@ var spin = 1.0;
 var k = 0.08; 
 var heightData, heightW, heightH; 
 
+var starsArray = [];
+var numStars = 500;
+var sBuffer; 
+var starProgram; 
+var program;
+
 function triangle(a, b, c) {
 
      pointsArray.push(a);
@@ -71,6 +77,19 @@ function triangle(a, b, c) {
      normalsArray.push(n[0], n[1], n[2], 0.0);
 
      index += 3;
+}
+
+function randRange(min, max) {
+    return min + Math.random() * (max - min);
+}
+
+function makeStars() {
+    for (var i = 0; i < numStars; i++) {
+        var x = randRange(-3, 3);
+        var y = randRange(-3, 3);
+        var z = randRange(-10, -1);
+        starsArray.push(vec4(x, y, z, 1));
+    }
 }
 
 // 이미지를 불러와서 픽셀 값을 배열로 꺼내두기
@@ -191,16 +210,21 @@ function init() {
     //
     //  Load shaders and initialize attribute buffers
     //
-    var program = initShaders( gl, "vertex-shader", "fragment-shader" );
+    program = initShaders( gl, "vertex-shader", "fragment-shader" );
     gl.useProgram( program );
 
+    starProgram = initShaders(gl, "star-vertex-shader", "star-fragment-shader");
 
     var ambientProduct = mult(lightAmbient, materialAmbient);
     var diffuseProduct = mult(lightDiffuse, materialDiffuse);
     var specularProduct = mult(lightSpecular, materialSpecular);
 
-
+    makeStars();
     makeGlobe();
+
+    sBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, flatten(starsArray), gl.STATIC_DRAW);
 
     var nBuffer = gl.createBuffer();
     gl.bindBuffer( gl.ARRAY_BUFFER, nBuffer);
@@ -247,7 +271,7 @@ function init() {
 
 
 function render() {
-
+    gl.useProgram(program);
     gl.clear( gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     eye = vec3(radius*Math.sin(theta)*Math.cos(phi),
@@ -270,6 +294,18 @@ function render() {
     gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(normalMatrix) );
 
     //gl.drawArrays(gl.TRIANGLES, 0, index);
+
+    gl.useProgram(starProgram);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
+    var sPos = gl.getAttribLocation(starProgram, "vPosition");
+    gl.vertexAttribPointer(sPos, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(sPos);
+
+    gl.uniformMatrix4fv(gl.getUniformLocation(starProgram, "modelViewMatrix"), false, flatten(lookAt(eye, at, up)));
+    gl.uniformMatrix4fv(gl.getUniformLocation(starProgram, "projectionMatrix"), false, flatten(projectionMatrix));
+
+    gl.drawArrays(gl.POINTS, 0, numStars);
 
     window.requestAnimFrame(render);
 }

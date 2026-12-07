@@ -75,6 +75,28 @@ void main()
     gl_FragColor = fColor;
 }
 </script>
+
+<script id="star-vertex-shader" type="x-shader/x-vertex">
+attribute vec4 vPosition;
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+
+void main()
+{
+    gl_Position = projectionMatrix * modelViewMatrix * vPosition;
+    gl_PointSize = 2.0;
+}
+</script>
+
+<script id="star-fragment-shader" type="x-shader/x-fragment">
+precision mediump float;
+
+void main()
+{
+    gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
+}
+</script>
+
 <p> </p>
 
 <p></p>
