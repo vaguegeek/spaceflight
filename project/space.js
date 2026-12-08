@@ -58,12 +58,13 @@ var heightData, heightW, heightH;
 
 var starsArray = [];
 var numStars = 1000;
-var speed = 0.3; 
+var speed = 0.1; 
 var sBuffer; 
 var starProgram; 
 var program;
 
 var keys = {};
+var halfW, halfH;
 
 function triangle(a, b, c) {
 
@@ -88,9 +89,12 @@ function randRange(min, max) {
 
 function makeStars() {
     var aspect = canvas.width / canvas.height;
+    halfH = 58;
+    halfW = 58 * aspect;
+
     for (var i = 0; i < numStars; i++) {
-        var x = randRange(-58 * aspect, 58 * aspect);
-        var y = randRange(-58, 58);
+        var x = randRange(-halfW, halfW);
+        var y = randRange(-halfH, halfH);
         var z = randRange(-100, -1);
         starsArray.push(vec4(x, y, z, 1));
     }
@@ -306,7 +310,7 @@ function render() {
 
     //gl.drawArrays(gl.TRIANGLES, 0, index);
 
-    for (var i = 0; i < numStars; i++) {
+    for (var i = 0; i < numStars; i++) { //별 이동
         var s = starsArray[i];
 
         if (keys["KeyW"])      s[2] += speed;  
@@ -315,6 +319,11 @@ function render() {
         if (keys["KeyA"])      s[0] += speed; 
         if (keys["Space"])     s[1] -= speed; 
         if (keys["ShiftLeft"]) s[1] += speed;  
+
+        if (s[0] >  halfW) s[0] -= 2 * halfW;
+        if (s[0] < -halfW) s[0] += 2 * halfW;
+        if (s[1] >  halfH) s[1] -= 2 * halfH;
+        if (s[1] < -halfH) s[1] += 2 * halfH;
 
         if (s[2] > 0)    s[2] -= 100;
         if (s[2] < -100) s[2] += 100;
