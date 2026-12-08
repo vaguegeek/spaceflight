@@ -58,6 +58,7 @@ var heightData, heightW, heightH;
 
 var starsArray = [];
 var numStars = 1000;
+var speed = 0.3; 
 var sBuffer; 
 var starProgram; 
 var program;
@@ -296,7 +297,18 @@ function render() {
 
     //gl.drawArrays(gl.TRIANGLES, 0, index);
 
-    gl.useProgram(starProgram);
+    for (var i = 0; i < numStars; i++) {    //별 이동
+        starsArray[i][2] += speed;
+
+        if (starsArray[i][2] > 0) {
+            starsArray[i][2] -= 100;
+        }
+    }
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, flatten(starsArray));
+
+    gl.useProgram(starProgram); //별 그리기
 
     gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
     var sPos = gl.getAttribLocation(starProgram, "vPosition");
