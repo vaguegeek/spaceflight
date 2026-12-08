@@ -116,9 +116,24 @@ void main()
 <style>
   body { margin: 0; background: black; overflow: hidden; }
   canvas { display: block; }
+
+  #toast {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border-radius: 8px;
+  font-family: sans-serif;
+  opacity: 0; 
+  transition: opacity 0.3s;
+  }
 </style>
 
 <body>
+    <div id="toast"></div>
 <canvas id="gl-canvas" width="512" height="512">
 Oops ... your browser doesn't support the HTML5 canvas element
 </canvas>

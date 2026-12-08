@@ -65,6 +65,7 @@ var program;
 
 var keys = {};
 var halfW, halfH;
+var toastTimer;
 
 function triangle(a, b, c) {
 
@@ -81,6 +82,17 @@ function triangle(a, b, c) {
      normalsArray.push(n[0], n[1], n[2], 0.0);
 
      index += 3;
+}
+
+function showToast(message) {
+    var toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.style.opacity = 1;
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+        toast.style.opacity = 0;
+    }, 1000);
 }
 
 function randRange(min, max) {
@@ -263,9 +275,20 @@ function init() {
     normalMatrixLoc = gl.getUniformLocation( program, "normalMatrix" );
 
     window.addEventListener("keydown", function (event) {
-    keys[event.code] = true;
-    });
+        keys[event.code] = true;
 
+        if (event.code === "ArrowUp") {
+            speed += 0.05;
+            if (speed > 0.5) speed = 0.5;
+            showToast("속도: " + speed.toFixed(2));
+        }
+        if (event.code === "ArrowDown") {
+            speed -= 0.05;
+            if (speed < 0.1) speed = 0.1;
+            showToast("속도: " + speed.toFixed(2));
+        }
+    });
+    
     window.addEventListener("keyup", function (event) {
     keys[event.code] = false;
     });
