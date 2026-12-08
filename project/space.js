@@ -57,7 +57,7 @@ var k = 0.08;
 var heightData, heightW, heightH; 
 
 var starsArray = [];
-var numStars = 500;
+var numStars = 1000;
 var sBuffer; 
 var starProgram; 
 var program;
@@ -84,10 +84,11 @@ function randRange(min, max) {
 }
 
 function makeStars() {
+    var aspect = canvas.width / canvas.height;
     for (var i = 0; i < numStars; i++) {
-        var x = randRange(-3, 3);
-        var y = randRange(-3, 3);
-        var z = randRange(-10, -1);
+        var x = randRange(-58 * aspect, 58 * aspect);
+        var y = randRange(-58, 58);
+        var z = randRange(-100, -1);
         starsArray.push(vec4(x, y, z, 1));
     }
 }
@@ -280,7 +281,7 @@ function render() {
     spin += 0.5;
     modelViewMatrix = mult(lookAt(eye, at, up), rotateY(spin));
 
-    projectionMatrix = ortho(left, right, bottom, ytop, near, far);
+    projectionMatrix = perspective(60, canvas.width / canvas.height, 0.1, 100);
 
         normalMatrix = mat3(
             modelViewMatrix[0][0], modelViewMatrix[0][1], modelViewMatrix[0][2],
