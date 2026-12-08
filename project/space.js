@@ -63,6 +63,8 @@ var sBuffer;
 var starProgram; 
 var program;
 
+var keys = {};
+
 function triangle(a, b, c) {
 
      pointsArray.push(a);
@@ -256,6 +258,13 @@ function init() {
     projectionMatrixLoc = gl.getUniformLocation( program, "projectionMatrix" );
     normalMatrixLoc = gl.getUniformLocation( program, "normalMatrix" );
 
+    window.addEventListener("keydown", function (event) {
+    keys[event.code] = true;
+    });
+
+    window.addEventListener("keyup", function (event) {
+    keys[event.code] = false;
+    });
 
     gl.uniform4fv( gl.getUniformLocation(program,
        "ambientProduct"),flatten(ambientProduct) );
@@ -297,12 +306,18 @@ function render() {
 
     //gl.drawArrays(gl.TRIANGLES, 0, index);
 
-    for (var i = 0; i < numStars; i++) {    //별 이동
-        starsArray[i][2] += speed;
+    for (var i = 0; i < numStars; i++) {
+        var s = starsArray[i];
 
-        if (starsArray[i][2] > 0) {
-            starsArray[i][2] -= 100;
-        }
+        if (keys["KeyW"])      s[2] += speed;  
+        if (keys["KeyS"])      s[2] -= speed; 
+        if (keys["KeyD"])      s[0] -= speed; 
+        if (keys["KeyA"])      s[0] += speed; 
+        if (keys["Space"])     s[1] -= speed; 
+        if (keys["ShiftLeft"]) s[1] += speed;  
+
+        if (s[2] > 0)    s[2] -= 100;
+        if (s[2] < -100) s[2] += 100;
     }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
