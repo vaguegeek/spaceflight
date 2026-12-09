@@ -98,6 +98,21 @@ var planets = [
 ];
 var planetColorLoc, isEarthLoc, isSunLoc;
 
+var names      = ["태양", "수성", "금성", "지구", "화성", "목성", "토성", "천왕성", "해왕성"];
+var realOrbits = [0, 250, 466, 645, 982, 3356, 6172, 12358, 19461];
+var realSizes  = [3.0, 0.0105, 0.026, 0.0275, 0.0146, 0.301, 0.251, 0.109, 0.106];
+var realScale = false;
+
+var startPos = vec3(0, 10, 80);
+var flashTimer;
+
+var warpTarget = 3;
+var warping = false;
+var warpT = 0;
+var warpFrom;
+var lBuffer;
+var linesArray = [];
+
 function triangle(a, b, c) {
 
     pointsArray.push(a);
@@ -150,6 +165,18 @@ function bindPlanetBuffers(vb, nb, hb) {
     gl.enableVertexAttribArray(vHei);
 }
 
+function planetPos(p) {
+    var pl = planets[p];
+    var orbit = realScale ? realOrbits[p] : pl.orbit;
+    var x = orbit * Math.cos(radians(pl.angle));
+    var z = orbit * Math.sin(radians(pl.angle));
+    return vec3(x, 0, z);
+}
+
+function planetSize(p) {
+    return realScale ? realSizes[p] : planets[p].size;
+}
+
 function showToast(message) {
     var toast = document.getElementById("toast");
     toast.textContent = message;
@@ -159,6 +186,31 @@ function showToast(message) {
     toastTimer = setTimeout(function () {
         toast.style.opacity = 0;
     }, 1000);
+}
+
+function checkSun() {
+    var d = length(camPos);
+    var heat = (15 - d) / (15 - 4);
+    if (heat < 0) heat = 0;
+    if (heat > 1) heat = 1;
+
+    document.getElementById("heat").style.opacity = heat;
+    if (heat > 0) showToast("선체 과열 " + Math.floor(heat * 100) + "%");
+
+    if (d < 4) {
+        var flash = document.getElementById("flash");
+        flash.style.transition = "none";
+        flash.style.opacity = 1;
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(function () {
+            flash.style.transition = "opacity 1.5s";
+            flash.style.opacity = 0;
+        }, 50);
+
+        camPos = vec3(startPos[0], startPos[1], startPos[2]);
+        warping = false;
+        showToast("선체 폭발! 출발 지점에서 재시작");
+    }
 }
 
 function randRange(min, max) {
@@ -407,6 +459,9 @@ function render() {
     if (keys["Space"]) camPos[1] += speed;
     if (keys["ShiftLeft"]) camPos[1] -= speed;
 
+    if (keys["ShiftLeft"]) camPos[1] -= speed;
+    checkSun();
+
     eye = vec3(radius * Math.sin(theta) * Math.cos(phi),
         radius * Math.sin(theta) * Math.sin(phi), radius * Math.cos(theta));   // 별
     var at2 = vec3(camPos[0], camPos[1], camPos[2] - 1);
@@ -422,13 +477,16 @@ function render() {
     for (var p = 0; p < planets.length; p++) {
         var pl = planets[p];
         bindPlanetBuffers(vBuffer, nBuffer, hBuffer);
-        pl.angle += pl.orbitSpeed;
 
-        var x = pl.orbit * Math.cos(radians(pl.angle));
-        var z = pl.orbit * Math.sin(radians(pl.angle));
+        if (!realScale) pl.angle += pl.orbitSpeed;
+
+        var pos = planetPos(p);
+        var x = pos[0];
+        var z = pos[2];
+        var sz = planetSize(p);
 
         var model = mult(translate(x, 0, z), mult(rotateX(pl.tilt),
-            mult(scalem(pl.size, pl.size, pl.size), rotateY(spin))));
+            mult(scalem(sz, sz, sz), rotateY(spin))));
         modelViewMatrix = mult(view, model);
 
         normalMatrix = mat3(
@@ -451,7 +509,7 @@ function render() {
         if (pl.ring) {
             bindPlanetBuffers(rvBuffer, rnBuffer, rhBuffer);
 
-            var ringModel = mult(translate(x, 0, z), mult(rotateX(pl.tilt), scalem(pl.size, pl.size, pl.size)));
+            var ringModel = mult(translate(x, 0, z), mult(rotateX(pl.tilt), scalem(sz, sz, sz)));
             gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(mult(view, ringModel)));
             gl.uniform4fv(planetColorLoc, flatten(vec4(0.75, 0.68, 0.50, 1.0)));
             gl.uniform1f(isSunLoc, 1);

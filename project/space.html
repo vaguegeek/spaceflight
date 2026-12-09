@@ -148,10 +148,16 @@ void main()
   opacity: 0; 
   transition: opacity 0.3s;
   }
+
+  #heat { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(circle, transparent 40%, rgba(255, 60, 0, 0.8) 100%); }
+  #flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: white; }
 </style>
 
 <body>
     <div id="toast"></div>
+    <div id="heat"></div>
+    <div id="flash"></div>
 <canvas id="gl-canvas" width="512" height="512">
 Oops ... your browser doesn't support the HTML5 canvas element
 </canvas>
