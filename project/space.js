@@ -15,28 +15,28 @@ var heightsArray = [];
 var near = -10;
 var far = 10;
 var radius = 1.5;
-var theta  = 0.0;
-var phi    = 0.0;
-var dr = 5.0 * Math.PI/180.0;
+var theta = 0.0;
+var phi = 0.0;
+var dr = 5.0 * Math.PI / 180.0;
 
 var left = -3.0;
 var right = 3.0;
-var ytop =3.0;
+var ytop = 3.0;
 var bottom = -3.0;
 
-var va = vec4(0.0, 0.0, -1.0,1);
+var va = vec4(0.0, 0.0, -1.0, 1);
 var vb = vec4(0.0, 0.942809, 0.333333, 1);
 var vc = vec4(-0.816497, -0.471405, 0.333333, 1);
-var vd = vec4(0.816497, -0.471405, 0.333333,1);
+var vd = vec4(0.816497, -0.471405, 0.333333, 1);
 
-var lightPosition = vec4(1.0, 1.0, 1.0, 0.0 );
-var lightAmbient = vec4(0.2, 0.2, 0.2, 1.0 );
-var lightDiffuse = vec4( 1.0, 1.0, 1.0, 1.0 );
-var lightSpecular = vec4( 1.0, 1.0, 1.0, 1.0 );
+var lightPosition = vec4(1.0, 1.0, 1.0, 0.0);
+var lightAmbient = vec4(0.2, 0.2, 0.2, 1.0);
+var lightDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
+var lightSpecular = vec4(1.0, 1.0, 1.0, 1.0);
 
-var materialAmbient = vec4( 1.0, 1.0, 1.0, 1.0 );
-var materialDiffuse = vec4( 1.0, 1.0, 1.0, 1.0 );
-var materialSpecular = vec4( 1.0, 1.0, 1.0, 1.0 );
+var materialAmbient = vec4(1.0, 1.0, 1.0, 1.0);
+var materialDiffuse = vec4(1.0, 1.0, 1.0, 1.0);
+var materialSpecular = vec4(1.0, 1.0, 1.0, 1.0);
 var materialShininess = 20.0;
 
 var ctm;
@@ -53,54 +53,93 @@ var up = vec3(0.0, 1.0, 0.0);
 
 var step = 2;
 var spin = 1.0;
-var k = 0.08; 
-var heightData, heightW, heightH; 
+var k = 0.08;
+var heightData, heightW, heightH;
 
 var starsArray = [];
 var numStars = 1000;
-var speed = 0.1; 
-var sBuffer; 
-var starProgram; 
+var speed = 0.1;
+var sBuffer;
+var starProgram;
 var program;
 
 var keys = {};
 var halfW, halfH;
 var toastTimer;
 
-var camPos = vec3(0, 10, 80); 
+var camPos = vec3(0, 10, 80);
 var nBuffer;
 var hBuffer;
 var vBuffer;
 
+var ringPoints = [], ringNormals = [], ringHeights = [];
+var rvBuffer, rnBuffer, rhBuffer;
+var isSmoothLoc, stripeLoc;
+
 var planets = [
     // 태양
-    { size: 3.0, orbit: 0,  angle: 0,   orbitSpeed: 0,    color: vec4(1.0, 0.8, 0.3, 1.0),   isEarth: 0, isSun: 1 },
+    { size: 3.0, orbit: 0, angle: 0, orbitSpeed: 0, color: vec4(1.0, 0.8, 0.3, 1.0), isEarth: 0, isSun: 1, smooth: 1, stripe: 0, tilt: 0, ring: false },
     // 지구
-    { size: 0.5, orbit: 12, angle: 0,   orbitSpeed: 0.5,  color: vec4(1.0, 1.0, 1.0, 1.0),   isEarth: 1, isSun: 0 },
+    { size: 0.5, orbit: 12, angle: 0, orbitSpeed: 0.5, color: vec4(1.0, 1.0, 1.0, 1.0), isEarth: 1, isSun: 0, smooth: 0, stripe: 0, tilt: 0, ring: false },
     // 목성
-    { size: 1.5, orbit: 25, angle: 90,  orbitSpeed: 0.35, color: vec4(0.85, 0.65, 0.45, 1.0), isEarth: 0, isSun: 0 },
+    { size: 1.5, orbit: 25, angle: 90, orbitSpeed: 0.35, color: vec4(0.85, 0.65, 0.45, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 1.0, tilt: 0, ring: false },
     // 토성
-    { size: 1.2, orbit: 38, angle: 180, orbitSpeed: 0.2,  color: vec4(0.90, 0.80, 0.55, 1.0), isEarth: 0, isSun: 0 },
+    { size: 1.2, orbit: 38, angle: 180, orbitSpeed: 0.2, color: vec4(0.90, 0.80, 0.55, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.5, tilt: 27, ring: true },
     // 천왕성
-    { size: 0.8, orbit: 50, angle: 270, orbitSpeed: 0.05, color: vec4(0.55, 0.85, 0.90, 1.0), isEarth: 0, isSun: 0 }
+    { size: 0.8, orbit: 50, angle: 270, orbitSpeed: 0.05, color: vec4(0.55, 0.85, 0.90, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.1, tilt: 98, ring: false }
 ];
 var planetColorLoc, isEarthLoc, isSunLoc;
 
 function triangle(a, b, c) {
 
-     pointsArray.push(a);
-     pointsArray.push(b);
-     pointsArray.push(c);
+    pointsArray.push(a);
+    pointsArray.push(b);
+    pointsArray.push(c);
 
-     var n = normalize(cross(subtract(b, a), subtract(c, a)));
+    var n = normalize(cross(subtract(b, a), subtract(c, a)));
 
-          // normals are vectors
+    // normals are vectors
 
-     normalsArray.push(n[0], n[1], n[2], 0.0);
-     normalsArray.push(n[0], n[1], n[2], 0.0);
-     normalsArray.push(n[0], n[1], n[2], 0.0);
+    normalsArray.push(n[0], n[1], n[2], 0.0);
+    normalsArray.push(n[0], n[1], n[2], 0.0);
+    normalsArray.push(n[0], n[1], n[2], 0.0);
 
-     index += 3;
+    index += 3;
+}
+
+function makeRing(inner, outer, n) {
+    for (var i = 0; i < n; i++) {
+        var a1 = radians(i * 360 / n);
+        var a2 = radians((i + 1) * 360 / n);
+
+        var i1 = vec4(inner * Math.cos(a1), 0, inner * Math.sin(a1), 1);
+        var o1 = vec4(outer * Math.cos(a1), 0, outer * Math.sin(a1), 1);
+        var i2 = vec4(inner * Math.cos(a2), 0, inner * Math.sin(a2), 1);
+        var o2 = vec4(outer * Math.cos(a2), 0, outer * Math.sin(a2), 1);
+
+        ringPoints.push(i1, o1, o2, i1, o2, i2);
+        for (var k2 = 0; k2 < 6; k2++) {
+            ringNormals.push(vec4(0, 1, 0, 0));
+            ringHeights.push(0);
+        }
+    }
+}
+
+function bindPlanetBuffers(vb, nb, hb) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    var vPos = gl.getAttribLocation(program, "vPosition");
+    gl.vertexAttribPointer(vPos, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vPos);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+    var vNor = gl.getAttribLocation(program, "vNormal");
+    gl.vertexAttribPointer(vNor, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vNor);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, hb);
+    var vHei = gl.getAttribLocation(program, "vHeight");
+    gl.vertexAttribPointer(vHei, 1, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vHei);
 }
 
 function showToast(message) {
@@ -162,7 +201,7 @@ function height(lat, lon) {
 }
 
 function spherePoint(lat, lon) {
-    var phi    = radians(lat);
+    var phi = radians(lat);
     var lambda = radians(lon);
 
     var r = 1 + k * height(lat, lon);
@@ -181,10 +220,10 @@ function makeGlobe() {
             var lat = -90 + i * step;
             var lon = j * step;
 
-            var bl = spherePoint(lat, lon);                 
-            var br = spherePoint(lat, lon + step);          
-            var tl = spherePoint(lat + step, lon);          
-            var tr = spherePoint(lat + step, lon + step);   
+            var bl = spherePoint(lat, lon);
+            var br = spherePoint(lat, lon + step);
+            var tl = spherePoint(lat + step, lon);
+            var tr = spherePoint(lat + step, lon + step);
 
             var hbl = height(lat, lon);
             var hbr = height(lat, lon + step);
@@ -193,31 +232,32 @@ function makeGlobe() {
 
             triangle(tl, tr, bl);
             heightsArray.push(htl, htr, hbl);
-            
+
             triangle(tr, br, bl);
-            heightsArray.push(htr, hbr, hbl);        }
+            heightsArray.push(htr, hbr, hbl);
+        }
     }
 }
 
 
 function divideTriangle(a, b, c, count) {
-    if ( count > 0 ) {
+    if (count > 0) {
 
-        var ab = mix( a, b, 0.5);
-        var ac = mix( a, c, 0.5);
-        var bc = mix( b, c, 0.5);
+        var ab = mix(a, b, 0.5);
+        var ac = mix(a, c, 0.5);
+        var bc = mix(b, c, 0.5);
 
         ab = normalize(ab, true);
         ac = normalize(ac, true);
         bc = normalize(bc, true);
 
-        divideTriangle( a, ab, ac, count - 1 );
-        divideTriangle( ab, b, bc, count - 1 );
-        divideTriangle( bc, c, ac, count - 1 );
-        divideTriangle( ab, bc, ac, count - 1 );
+        divideTriangle(a, ab, ac, count - 1);
+        divideTriangle(ab, b, bc, count - 1);
+        divideTriangle(bc, c, ac, count - 1);
+        divideTriangle(ab, bc, ac, count - 1);
     }
     else {
-        triangle( a, b, c );
+        triangle(a, b, c);
     }
 }
 
@@ -234,23 +274,23 @@ window.onload = function () {
 };
 
 function init() {
-    canvas = document.getElementById( "gl-canvas" );
+    canvas = document.getElementById("gl-canvas");
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    gl = WebGLUtils.setupWebGL( canvas );
-    if ( !gl ) { alert( "WebGL isn't available" ); }
+    gl = WebGLUtils.setupWebGL(canvas);
+    if (!gl) { alert("WebGL isn't available"); }
 
-    gl.viewport( 0, 0, canvas.width, canvas.height );
-    gl.clearColor( 0.0, 0.0, 0.0, 1.0 );
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.0, 0.0, 0.0, 1.0);
 
     gl.enable(gl.DEPTH_TEST);
 
     //
     //  Load shaders and initialize attribute buffers
     //
-    program = initShaders( gl, "vertex-shader", "fragment-shader" );
-    gl.useProgram( program );
+    program = initShaders(gl, "vertex-shader", "fragment-shader");
+    gl.useProgram(program);
 
     starProgram = initShaders(gl, "star-vertex-shader", "star-fragment-shader");
 
@@ -266,12 +306,12 @@ function init() {
     gl.bufferData(gl.ARRAY_BUFFER, flatten(starsArray), gl.STATIC_DRAW);
 
     nBuffer = gl.createBuffer();
-    gl.bindBuffer( gl.ARRAY_BUFFER, nBuffer);
-    gl.bufferData( gl.ARRAY_BUFFER, flatten(normalsArray), gl.STATIC_DRAW );
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, flatten(normalsArray), gl.STATIC_DRAW);
 
-    var vNormal = gl.getAttribLocation( program, "vNormal" );
-    gl.vertexAttribPointer( vNormal, 4, gl.FLOAT, false, 0, 0 );
-    gl.enableVertexAttribArray( vNormal);
+    var vNormal = gl.getAttribLocation(program, "vNormal");
+    gl.vertexAttribPointer(vNormal, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vNormal);
 
     hBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, hBuffer);
@@ -285,17 +325,34 @@ function init() {
     gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, flatten(pointsArray), gl.STATIC_DRAW);
 
-    var vPosition = gl.getAttribLocation( program, "vPosition");
+    var vPosition = gl.getAttribLocation(program, "vPosition");
     gl.vertexAttribPointer(vPosition, 4, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(vPosition);
 
-    modelViewMatrixLoc = gl.getUniformLocation( program, "modelViewMatrix" );
-    projectionMatrixLoc = gl.getUniformLocation( program, "projectionMatrix" );
-    normalMatrixLoc = gl.getUniformLocation( program, "normalMatrix" );
+    modelViewMatrixLoc = gl.getUniformLocation(program, "modelViewMatrix");
+    projectionMatrixLoc = gl.getUniformLocation(program, "projectionMatrix");
+    normalMatrixLoc = gl.getUniformLocation(program, "normalMatrix");
 
     planetColorLoc = gl.getUniformLocation(program, "planetColor");
-    isEarthLoc     = gl.getUniformLocation(program, "isEarth");
-    isSunLoc       = gl.getUniformLocation(program, "isSun");
+    isEarthLoc = gl.getUniformLocation(program, "isEarth");
+    isSunLoc = gl.getUniformLocation(program, "isSun");
+
+    isSmoothLoc = gl.getUniformLocation(program, "isSmooth");
+    stripeLoc = gl.getUniformLocation(program, "stripe");
+
+    makeRing(1.4, 2.3, 120);
+
+    rvBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, rvBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, flatten(ringPoints), gl.STATIC_DRAW);
+
+    rnBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, rnBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, flatten(ringNormals), gl.STATIC_DRAW);
+
+    rhBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, rhBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ringHeights), gl.STATIC_DRAW);
 
     window.addEventListener("keydown", function (event) {
         keys[event.code] = true;
@@ -313,19 +370,19 @@ function init() {
     });
 
     window.addEventListener("keyup", function (event) {
-    keys[event.code] = false;
+        keys[event.code] = false;
     });
 
-    gl.uniform4fv( gl.getUniformLocation(program,
-       "ambientProduct"),flatten(ambientProduct) );
-    gl.uniform4fv( gl.getUniformLocation(program,
-       "diffuseProduct"),flatten(diffuseProduct) );
-    gl.uniform4fv( gl.getUniformLocation(program,
-       "specularProduct"),flatten(specularProduct) );
-    gl.uniform4fv( gl.getUniformLocation(program,
-       "lightPosition"),flatten(lightPosition) );
-    gl.uniform1f( gl.getUniformLocation(program,
-       "shininess"),materialShininess );
+    gl.uniform4fv(gl.getUniformLocation(program,
+        "ambientProduct"), flatten(ambientProduct));
+    gl.uniform4fv(gl.getUniformLocation(program,
+        "diffuseProduct"), flatten(diffuseProduct));
+    gl.uniform4fv(gl.getUniformLocation(program,
+        "specularProduct"), flatten(specularProduct));
+    gl.uniform4fv(gl.getUniformLocation(program,
+        "lightPosition"), flatten(lightPosition));
+    gl.uniform1f(gl.getUniformLocation(program,
+        "shininess"), materialShininess);
 
     render();
 }
@@ -333,17 +390,17 @@ function init() {
 
 function render() {
     gl.useProgram(program);
-    gl.clear( gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    if (keys["KeyW"])      camPos[2] -= speed;
-    if (keys["KeyS"])      camPos[2] += speed;
-    if (keys["KeyD"])      camPos[0] += speed;
-    if (keys["KeyA"])      camPos[0] -= speed;
-    if (keys["Space"])     camPos[1] += speed;
+    if (keys["KeyW"]) camPos[2] -= speed;
+    if (keys["KeyS"]) camPos[2] += speed;
+    if (keys["KeyD"]) camPos[0] += speed;
+    if (keys["KeyA"]) camPos[0] -= speed;
+    if (keys["Space"]) camPos[1] += speed;
     if (keys["ShiftLeft"]) camPos[1] -= speed;
 
-    eye = vec3(radius*Math.sin(theta)*Math.cos(phi),
-        radius*Math.sin(theta)*Math.sin(phi), radius*Math.cos(theta));   // 별
+    eye = vec3(radius * Math.sin(theta) * Math.cos(phi),
+        radius * Math.sin(theta) * Math.sin(phi), radius * Math.cos(theta));   // 별
     var at2 = vec3(camPos[0], camPos[1], camPos[2] - 1);
     var view = lookAt(camPos, at2, up);                                    // 내 시점
 
@@ -354,30 +411,16 @@ function render() {
     var sunEye = vec4(view[0][3], view[1][3], view[2][3], 1.0);
     gl.uniform4fv(gl.getUniformLocation(program, "lightPosition"), flatten(sunEye));
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer);
-    var vPos = gl.getAttribLocation(program, "vPosition");
-    gl.vertexAttribPointer(vPos, 4, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(vPos);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, nBuffer);
-    var vNor = gl.getAttribLocation(program, "vNormal");
-    gl.vertexAttribPointer(vNor, 4, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(vNor);
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, hBuffer);
-    var vHei = gl.getAttribLocation(program, "vHeight");
-    gl.vertexAttribPointer(vHei, 1, gl.FLOAT, false, 0, 0);
-    gl.enableVertexAttribArray(vHei);
-
     for (var p = 0; p < planets.length; p++) {
         var pl = planets[p];
+        bindPlanetBuffers(vBuffer, nBuffer, hBuffer);
         pl.angle += pl.orbitSpeed;
 
         var x = pl.orbit * Math.cos(radians(pl.angle));
         var z = pl.orbit * Math.sin(radians(pl.angle));
 
-        var model = mult(translate(x, 0, z),
-                    mult(scalem(pl.size, pl.size, pl.size), rotateY(spin)));
+        var model = mult(translate(x, 0, z), mult(rotateX(pl.tilt),
+            mult(scalem(pl.size, pl.size, pl.size), rotateY(spin))));
         modelViewMatrix = mult(view, model);
 
         normalMatrix = mat3(
@@ -390,27 +433,43 @@ function render() {
         gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(normalMatrix));
         gl.uniform4fv(planetColorLoc, flatten(pl.color));
         gl.uniform1f(isEarthLoc, pl.isEarth);
+
         gl.uniform1f(isSunLoc, pl.isSun);
+        gl.uniform1f(isSmoothLoc, pl.smooth);
+        gl.uniform1f(stripeLoc, pl.stripe);
 
         gl.drawArrays(gl.TRIANGLES, 0, index);
+
+        if (pl.ring) {
+            bindPlanetBuffers(rvBuffer, rnBuffer, rhBuffer);
+
+            var ringModel = mult(translate(x, 0, z), mult(rotateX(pl.tilt), scalem(pl.size, pl.size, pl.size)));
+            gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(mult(view, ringModel)));
+            gl.uniform4fv(planetColorLoc, flatten(vec4(0.75, 0.68, 0.50, 1.0)));
+            gl.uniform1f(isSunLoc, 1);
+            gl.uniform1f(isSmoothLoc, 0);
+            gl.uniform1f(stripeLoc, 0);
+
+            gl.drawArrays(gl.TRIANGLES, 0, ringPoints.length);
+        }
     }
 
     for (var i = 0; i < numStars; i++) { //별 이동
         var s = starsArray[i];
 
-        if (keys["KeyW"])      s[2] += speed;
-        if (keys["KeyS"])      s[2] -= speed;
-        if (keys["KeyD"])      s[0] -= speed;
-        if (keys["KeyA"])      s[0] += speed;
-        if (keys["Space"])     s[1] -= speed;
+        if (keys["KeyW"]) s[2] += speed;
+        if (keys["KeyS"]) s[2] -= speed;
+        if (keys["KeyD"]) s[0] -= speed;
+        if (keys["KeyA"]) s[0] += speed;
+        if (keys["Space"]) s[1] -= speed;
         if (keys["ShiftLeft"]) s[1] += speed;
 
-        if (s[0] >  halfW) s[0] -= 2 * halfW;
+        if (s[0] > halfW) s[0] -= 2 * halfW;
         if (s[0] < -halfW) s[0] += 2 * halfW;
-        if (s[1] >  halfH) s[1] -= 2 * halfH;
+        if (s[1] > halfH) s[1] -= 2 * halfH;
         if (s[1] < -halfH) s[1] += 2 * halfH;
 
-        if (s[2] > 0)    s[2] -= 100;
+        if (s[2] > 0) s[2] -= 100;
         if (s[2] < -100) s[2] += 100;
     }
 
