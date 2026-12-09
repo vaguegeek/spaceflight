@@ -78,15 +78,23 @@ var isSmoothLoc, stripeLoc;
 
 var planets = [
     // 태양
-    { size: 3.0, orbit: 0, angle: 0, orbitSpeed: 0, color: vec4(1.0, 0.8, 0.3, 1.0), isEarth: 0, isSun: 1, smooth: 1, stripe: 0, tilt: 0, ring: false },
+    { size: 3.0,  orbit: 0,  angle: 0,   orbitSpeed: 0,    color: vec4(1.0, 0.8, 0.3, 1.0),    isEarth: 0, isSun: 1, smooth: 1, stripe: 0,    tilt: 0,  ring: false },
+    // 수성
+    { size: 0.3,  orbit: 6,  angle: 45,  orbitSpeed: 0.9,  color: vec4(0.60, 0.58, 0.55, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0,    tilt: 0,  ring: false },
+    // 금성
+    { size: 0.48, orbit: 9,  angle: 135, orbitSpeed: 0.7,  color: vec4(0.95, 0.85, 0.60, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0,    tilt: 0,  ring: false },
     // 지구
-    { size: 0.5, orbit: 12, angle: 0, orbitSpeed: 0.5, color: vec4(1.0, 1.0, 1.0, 1.0), isEarth: 1, isSun: 0, smooth: 0, stripe: 0, tilt: 0, ring: false },
+    { size: 0.5,  orbit: 12, angle: 0,   orbitSpeed: 0.5,  color: vec4(1.0, 1.0, 1.0, 1.0),    isEarth: 1, isSun: 0, smooth: 0, stripe: 0,    tilt: 23, ring: false },
+    // 화성
+    { size: 0.35, orbit: 16, angle: 225, orbitSpeed: 0.4,  color: vec4(0.80, 0.35, 0.20, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0,    tilt: 25, ring: false },
     // 목성
-    { size: 1.5, orbit: 25, angle: 90, orbitSpeed: 0.35, color: vec4(0.85, 0.65, 0.45, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 1.0, tilt: 0, ring: false },
+    { size: 1.5,  orbit: 25, angle: 90,  orbitSpeed: 0.3,  color: vec4(0.85, 0.65, 0.45, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 1.0,  tilt: 3,  ring: false },
     // 토성
-    { size: 1.2, orbit: 38, angle: 180, orbitSpeed: 0.2, color: vec4(0.90, 0.80, 0.55, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.5, tilt: 27, ring: true },
+    { size: 1.2,  orbit: 38, angle: 180, orbitSpeed: 0.2,  color: vec4(0.90, 0.80, 0.55, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.5,  tilt: 27, ring: true },
     // 천왕성
-    { size: 0.8, orbit: 50, angle: 270, orbitSpeed: 0.05, color: vec4(0.55, 0.85, 0.90, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.1, tilt: 98, ring: false }
+    { size: 0.8,  orbit: 50, angle: 270, orbitSpeed: 0.12, color: vec4(0.55, 0.85, 0.90, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.1,  tilt: 98, ring: false },
+    // 해왕성
+    { size: 0.78, orbit: 62, angle: 315, orbitSpeed: 0.06, color: vec4(0.25, 0.40, 0.90, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.15, tilt: 28, ring: false }
 ];
 var planetColorLoc, isEarthLoc, isSunLoc;
 
