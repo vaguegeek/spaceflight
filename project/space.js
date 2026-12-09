@@ -456,6 +456,13 @@ function init() {
             showToast(names[warpTarget] + "(으)로 워프!");
         }
 
+        if (event.code === "KeyR") {
+            realScale = !realScale;
+            camPos = vec3(startPos[0], startPos[1], startPos[2]);
+            if (realScale) showToast("실제 비율: 지구까지 645, 해왕성까지 19461");
+            else showToast("보기 좋은 비율");
+        }
+
         if (event.code === "ArrowUp") {
             speed += 0.05;
             if (speed > 0.5) speed = 0.5;
@@ -509,8 +516,7 @@ function render() {
     var view = lookAt(camPos, at2, up);                                    // 내 시점
 
     spin += 0.5;
-    projectionMatrix = perspective(60, canvas.width / canvas.height, 0.1, 150);
-    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
+    projectionMatrix = perspective(60, canvas.width / canvas.height, 0.1, realScale ? 25000 : 150);    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
     var sunEye = vec4(view[0][3], view[1][3], view[2][3], 1.0);
     gl.uniform4fv(gl.getUniformLocation(program, "lightPosition"), flatten(sunEye));
