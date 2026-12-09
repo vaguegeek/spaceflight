@@ -67,6 +67,11 @@ var keys = {};
 var halfW, halfH;
 var toastTimer;
 
+var camPos = vec3(0, 0, 5); 
+var nBuffer;
+var hBuffer;
+var vBuffer;
+
 function triangle(a, b, c) {
 
      pointsArray.push(a);
@@ -246,7 +251,7 @@ function init() {
     gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, flatten(starsArray), gl.STATIC_DRAW);
 
-    var nBuffer = gl.createBuffer();
+    nBuffer = gl.createBuffer();
     gl.bindBuffer( gl.ARRAY_BUFFER, nBuffer);
     gl.bufferData( gl.ARRAY_BUFFER, flatten(normalsArray), gl.STATIC_DRAW );
 
@@ -254,7 +259,7 @@ function init() {
     gl.vertexAttribPointer( vNormal, 4, gl.FLOAT, false, 0, 0 );
     gl.enableVertexAttribArray( vNormal);
 
-    var hBuffer = gl.createBuffer();
+    hBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, hBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(heightsArray), gl.STATIC_DRAW);
 
@@ -262,7 +267,7 @@ function init() {
     gl.vertexAttribPointer(vHeight, 1, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(vHeight);
 
-    var vBuffer = gl.createBuffer();
+    vBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, flatten(pointsArray), gl.STATIC_DRAW);
 
@@ -288,7 +293,7 @@ function init() {
             showToast("속도: " + speed.toFixed(2));
         }
     });
-    
+
     window.addEventListener("keyup", function (event) {
     keys[event.code] = false;
     });
@@ -312,36 +317,58 @@ function render() {
     gl.useProgram(program);
     gl.clear( gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
+    if (keys["KeyW"])      camPos[2] -= speed;
+    if (keys["KeyS"])      camPos[2] += speed;
+    if (keys["KeyD"])      camPos[0] += speed;
+    if (keys["KeyA"])      camPos[0] -= speed;
+    if (keys["Space"])     camPos[1] += speed;
+    if (keys["ShiftLeft"]) camPos[1] -= speed;
+
     eye = vec3(radius*Math.sin(theta)*Math.cos(phi),
-        radius*Math.sin(theta)*Math.sin(phi), radius*Math.cos(theta));
+        radius*Math.sin(theta)*Math.sin(phi), radius*Math.cos(theta));   // 별
+    var at2 = vec3(camPos[0], camPos[1], camPos[2] - 1);
+    var view = lookAt(camPos, at2, up);                                    // 내 시점
 
     spin += 0.5;
-    modelViewMatrix = mult(lookAt(eye, at, up), rotateY(spin));
+    modelViewMatrix = mult(view, rotateY(spin));
+    projectionMatrix = perspective(60, canvas.width / canvas.height, 0.1, 150);
 
-    projectionMatrix = perspective(60, canvas.width / canvas.height, 0.1, 100);
-
-        normalMatrix = mat3(
-            modelViewMatrix[0][0], modelViewMatrix[0][1], modelViewMatrix[0][2],
-            modelViewMatrix[1][0], modelViewMatrix[1][1], modelViewMatrix[1][2],
-            modelViewMatrix[2][0], modelViewMatrix[2][1], modelViewMatrix[2][2]
-        );
-
+    normalMatrix = mat3(
+        modelViewMatrix[0][0], modelViewMatrix[0][1], modelViewMatrix[0][2],
+        modelViewMatrix[1][0], modelViewMatrix[1][1], modelViewMatrix[1][2],
+        modelViewMatrix[2][0], modelViewMatrix[2][1], modelViewMatrix[2][2]
+    );
 
     gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix) );
     gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix) );
     gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(normalMatrix) );
 
-    //gl.drawArrays(gl.TRIANGLES, 0, index);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer); //지구
+    var vPos = gl.getAttribLocation(program, "vPosition");
+    gl.vertexAttribPointer(vPos, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vPos);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuffer);
+    var vNor = gl.getAttribLocation(program, "vNormal");
+    gl.vertexAttribPointer(vNor, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vNor);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, hBuffer);
+    var vHei = gl.getAttribLocation(program, "vHeight");
+    gl.vertexAttribPointer(vHei, 1, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(vHei);
+
+    gl.drawArrays(gl.TRIANGLES, 0, index);
 
     for (var i = 0; i < numStars; i++) { //별 이동
         var s = starsArray[i];
 
-        if (keys["KeyW"])      s[2] += speed;  
-        if (keys["KeyS"])      s[2] -= speed; 
-        if (keys["KeyD"])      s[0] -= speed; 
-        if (keys["KeyA"])      s[0] += speed; 
-        if (keys["Space"])     s[1] -= speed; 
-        if (keys["ShiftLeft"]) s[1] += speed;  
+        if (keys["KeyW"])      s[2] += speed;
+        if (keys["KeyS"])      s[2] -= speed;
+        if (keys["KeyD"])      s[0] -= speed;
+        if (keys["KeyA"])      s[0] += speed;
+        if (keys["Space"])     s[1] -= speed;
+        if (keys["ShiftLeft"]) s[1] += speed;
 
         if (s[0] >  halfW) s[0] -= 2 * halfW;
         if (s[0] < -halfW) s[0] += 2 * halfW;
@@ -355,7 +382,7 @@ function render() {
     gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, flatten(starsArray));
 
-    gl.useProgram(starProgram); //별 그리기
+    gl.useProgram(starProgram); //별그리기
 
     gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
     var sPos = gl.getAttribLocation(starProgram, "vPosition");
