@@ -67,10 +67,24 @@ var keys = {};
 var halfW, halfH;
 var toastTimer;
 
-var camPos = vec3(0, 0, 5); 
+var camPos = vec3(0, 10, 80); 
 var nBuffer;
 var hBuffer;
 var vBuffer;
+
+var planets = [
+    // 태양
+    { size: 3.0, orbit: 0,  angle: 0,   orbitSpeed: 0,    color: vec4(1.0, 0.8, 0.3, 1.0),   isEarth: 0, isSun: 1 },
+    // 지구
+    { size: 0.5, orbit: 12, angle: 0,   orbitSpeed: 0.5,  color: vec4(1.0, 1.0, 1.0, 1.0),   isEarth: 1, isSun: 0 },
+    // 목성
+    { size: 1.5, orbit: 25, angle: 90,  orbitSpeed: 0.35, color: vec4(0.85, 0.65, 0.45, 1.0), isEarth: 0, isSun: 0 },
+    // 토성
+    { size: 1.2, orbit: 38, angle: 180, orbitSpeed: 0.2,  color: vec4(0.90, 0.80, 0.55, 1.0), isEarth: 0, isSun: 0 },
+    // 천왕성
+    { size: 0.8, orbit: 50, angle: 270, orbitSpeed: 0.05, color: vec4(0.55, 0.85, 0.90, 1.0), isEarth: 0, isSun: 0 }
+];
+var planetColorLoc, isEarthLoc, isSunLoc;
 
 function triangle(a, b, c) {
 
@@ -279,6 +293,10 @@ function init() {
     projectionMatrixLoc = gl.getUniformLocation( program, "projectionMatrix" );
     normalMatrixLoc = gl.getUniformLocation( program, "normalMatrix" );
 
+    planetColorLoc = gl.getUniformLocation(program, "planetColor");
+    isEarthLoc     = gl.getUniformLocation(program, "isEarth");
+    isSunLoc       = gl.getUniformLocation(program, "isSun");
+
     window.addEventListener("keydown", function (event) {
         keys[event.code] = true;
 
@@ -330,20 +348,13 @@ function render() {
     var view = lookAt(camPos, at2, up);                                    // 내 시점
 
     spin += 0.5;
-    modelViewMatrix = mult(view, rotateY(spin));
     projectionMatrix = perspective(60, canvas.width / canvas.height, 0.1, 150);
+    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix));
 
-    normalMatrix = mat3(
-        modelViewMatrix[0][0], modelViewMatrix[0][1], modelViewMatrix[0][2],
-        modelViewMatrix[1][0], modelViewMatrix[1][1], modelViewMatrix[1][2],
-        modelViewMatrix[2][0], modelViewMatrix[2][1], modelViewMatrix[2][2]
-    );
+    var sunEye = vec4(view[0][3], view[1][3], view[2][3], 1.0);
+    gl.uniform4fv(gl.getUniformLocation(program, "lightPosition"), flatten(sunEye));
 
-    gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix) );
-    gl.uniformMatrix4fv(projectionMatrixLoc, false, flatten(projectionMatrix) );
-    gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(normalMatrix) );
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer); //지구
+    gl.bindBuffer(gl.ARRAY_BUFFER, vBuffer);
     var vPos = gl.getAttribLocation(program, "vPosition");
     gl.vertexAttribPointer(vPos, 4, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(vPos);
@@ -358,7 +369,31 @@ function render() {
     gl.vertexAttribPointer(vHei, 1, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(vHei);
 
-    gl.drawArrays(gl.TRIANGLES, 0, index);
+    for (var p = 0; p < planets.length; p++) {
+        var pl = planets[p];
+        pl.angle += pl.orbitSpeed;
+
+        var x = pl.orbit * Math.cos(radians(pl.angle));
+        var z = pl.orbit * Math.sin(radians(pl.angle));
+
+        var model = mult(translate(x, 0, z),
+                    mult(scalem(pl.size, pl.size, pl.size), rotateY(spin)));
+        modelViewMatrix = mult(view, model);
+
+        normalMatrix = mat3(
+            modelViewMatrix[0][0], modelViewMatrix[0][1], modelViewMatrix[0][2],
+            modelViewMatrix[1][0], modelViewMatrix[1][1], modelViewMatrix[1][2],
+            modelViewMatrix[2][0], modelViewMatrix[2][1], modelViewMatrix[2][2]
+        );
+
+        gl.uniformMatrix4fv(modelViewMatrixLoc, false, flatten(modelViewMatrix));
+        gl.uniformMatrix3fv(normalMatrixLoc, false, flatten(normalMatrix));
+        gl.uniform4fv(planetColorLoc, flatten(pl.color));
+        gl.uniform1f(isEarthLoc, pl.isEarth);
+        gl.uniform1f(isSunLoc, pl.isSun);
+
+        gl.drawArrays(gl.TRIANGLES, 0, index);
+    }
 
     for (var i = 0; i < numStars; i++) { //별 이동
         var s = starsArray[i];

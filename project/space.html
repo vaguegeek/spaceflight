@@ -44,6 +44,10 @@ uniform float shininess;
 varying vec3 N, L, E;
 varying float fHeight; 
 
+uniform vec4 planetColor;
+uniform float isEarth;
+uniform float isSun;
+
 void main()
 {    
     vec4 fColor;
@@ -68,9 +72,11 @@ void main()
     land      = mix(land, high, smoothstep(0.4, 0.7, fHeight));
 
     float isOcean = 1.0 - step(0.08, fHeight);
-    vec4 base = mix(land, ocean, isOcean);
+    vec4 earthBase = mix(land, ocean, isOcean);
+    vec4 base = mix(planetColor, earthBase, isEarth);
 
-    fColor = (ambient + diffuse) * base + specular * isOcean;
+    fColor = (ambient + diffuse) * base + specular * isOcean * isEarth;
+    if (isSun > 0.5) fColor = planetColor;
 
     gl_FragColor = fColor;
 }
