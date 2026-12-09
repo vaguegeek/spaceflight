@@ -78,29 +78,29 @@ var isSmoothLoc, stripeLoc;
 
 var planets = [
     // 태양
-    { size: 3.0,  orbit: 0,  angle: 0,   orbitSpeed: 0,    color: vec4(1.0, 0.8, 0.3, 1.0),    isEarth: 0, isSun: 1, smooth: 1, stripe: 0,    tilt: 0,  ring: false },
+    { size: 3.0, orbit: 0, angle: 0, orbitSpeed: 0, color: vec4(1.0, 0.8, 0.3, 1.0), isEarth: 0, isSun: 1, smooth: 1, stripe: 0, tilt: 0, ring: false },
     // 수성
-    { size: 0.3,  orbit: 6,  angle: 45,  orbitSpeed: 0.9,  color: vec4(0.60, 0.58, 0.55, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0,    tilt: 0,  ring: false },
+    { size: 0.3, orbit: 8, angle: 45, orbitSpeed: 0.9, color: vec4(0.60, 0.58, 0.55, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0, tilt: 0, ring: false },
     // 금성
-    { size: 0.48, orbit: 9,  angle: 135, orbitSpeed: 0.7,  color: vec4(0.95, 0.85, 0.60, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0,    tilt: 0,  ring: false },
+    { size: 0.48, orbit: 11, angle: 135, orbitSpeed: 0.7, color: vec4(0.95, 0.85, 0.60, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0, tilt: 0, ring: false },
     // 지구
-    { size: 0.5,  orbit: 12, angle: 0,   orbitSpeed: 0.5,  color: vec4(1.0, 1.0, 1.0, 1.0),    isEarth: 1, isSun: 0, smooth: 0, stripe: 0,    tilt: 23, ring: false },
+    { size: 0.5, orbit: 14, angle: 0, orbitSpeed: 0.5, color: vec4(1.0, 1.0, 1.0, 1.0), isEarth: 1, isSun: 0, smooth: 0, stripe: 0, tilt: 23, ring: false },
     // 화성
-    { size: 0.35, orbit: 16, angle: 225, orbitSpeed: 0.4,  color: vec4(0.80, 0.35, 0.20, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0,    tilt: 25, ring: false },
+    { size: 0.35, orbit: 18, angle: 225, orbitSpeed: 0.4, color: vec4(0.80, 0.35, 0.20, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0, tilt: 25, ring: false },
     // 목성
-    { size: 1.5,  orbit: 25, angle: 90,  orbitSpeed: 0.3,  color: vec4(0.85, 0.65, 0.45, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 1.0,  tilt: 3,  ring: false },
+    { size: 1.5, orbit: 25, angle: 90, orbitSpeed: 0.3, color: vec4(0.85, 0.65, 0.45, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 1.0, tilt: 3, ring: false },
     // 토성
-    { size: 1.2,  orbit: 38, angle: 180, orbitSpeed: 0.2,  color: vec4(0.90, 0.80, 0.55, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.5,  tilt: 27, ring: true },
+    { size: 1.2, orbit: 38, angle: 180, orbitSpeed: 0.2, color: vec4(0.90, 0.80, 0.55, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.5, tilt: 27, ring: true },
     // 천왕성
-    { size: 0.8,  orbit: 50, angle: 270, orbitSpeed: 0.12, color: vec4(0.55, 0.85, 0.90, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.1,  tilt: 98, ring: false },
+    { size: 0.8, orbit: 50, angle: 270, orbitSpeed: 0.12, color: vec4(0.55, 0.85, 0.90, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.1, tilt: 98, ring: false },
     // 해왕성
     { size: 0.78, orbit: 62, angle: 315, orbitSpeed: 0.06, color: vec4(0.25, 0.40, 0.90, 1.0), isEarth: 0, isSun: 0, smooth: 1, stripe: 0.15, tilt: 28, ring: false }
 ];
 var planetColorLoc, isEarthLoc, isSunLoc;
 
-var names      = ["태양", "수성", "금성", "지구", "화성", "목성", "토성", "천왕성", "해왕성"];
+var names = ["태양", "수성", "금성", "지구", "화성", "목성", "토성", "천왕성", "해왕성"];
 var realOrbits = [0, 250, 466, 645, 982, 3356, 6172, 12358, 19461];
-var realSizes  = [3.0, 0.0105, 0.026, 0.0275, 0.0146, 0.301, 0.251, 0.109, 0.106];
+var realSizes = [3.0, 0.0105, 0.026, 0.0275, 0.0146, 0.301, 0.251, 0.109, 0.106];
 var realScale = false;
 
 var startPos = vec3(0, 10, 80);
@@ -188,16 +188,37 @@ function showToast(message) {
     }, 1000);
 }
 
+function updateWarp() {
+    warpT += 0.01;
+    if (warpT >= 1) {
+        warpT = 1;
+        warping = false;
+        showToast(names[warpTarget] + " 도착");
+    }
+
+    var target = planetPos(warpTarget);
+    var size = planetSize(warpTarget);
+    var dest = vec3(target[0], target[1] + size, target[2] + size * 6 + 2);
+
+    var t = warpT * warpT * (3 - 2 * warpT);
+    camPos = mix(warpFrom, dest, t);
+}
+
 function checkSun() {
+    if (warping) {
+        document.getElementById("heat").style.opacity = 0;
+        return;
+    }
+
     var d = length(camPos);
-    var heat = (15 - d) / (15 - 4);
+    var heat = (7 - d) / (7 - 3.5);
     if (heat < 0) heat = 0;
     if (heat > 1) heat = 1;
 
     document.getElementById("heat").style.opacity = heat;
     if (heat > 0) showToast("선체 과열 " + Math.floor(heat * 100) + "%");
 
-    if (d < 4) {
+    if (d < 3.5) {
         var flash = document.getElementById("flash");
         flash.style.transition = "none";
         flash.style.opacity = 1;
@@ -361,6 +382,10 @@ function init() {
     makeStars();
     makeGlobe();
 
+    lBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, lBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, 16 * 2 * numStars, gl.DYNAMIC_DRAW);
+
     sBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, flatten(starsArray), gl.STATIC_DRAW);
@@ -417,6 +442,20 @@ function init() {
     window.addEventListener("keydown", function (event) {
         keys[event.code] = true;
 
+        if (event.code.startsWith("Digit")) {
+            var n = parseInt(event.code.substring(5));
+            if (n >= 1 && n <= 8) {
+                warpTarget = n;
+                showToast("목적지: " + names[n] + " (Enter로 워프)");
+            }
+        }
+        if (event.code === "Enter" && !warping) {
+            warping = true;
+            warpT = 0;
+            warpFrom = vec3(camPos[0], camPos[1], camPos[2]);
+            showToast(names[warpTarget] + "(으)로 워프!");
+        }
+
         if (event.code === "ArrowUp") {
             speed += 0.05;
             if (speed > 0.5) speed = 0.5;
@@ -452,14 +491,16 @@ function render() {
     gl.useProgram(program);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    if (keys["KeyW"]) camPos[2] -= speed;
-    if (keys["KeyS"]) camPos[2] += speed;
-    if (keys["KeyD"]) camPos[0] += speed;
-    if (keys["KeyA"]) camPos[0] -= speed;
-    if (keys["Space"]) camPos[1] += speed;
-    if (keys["ShiftLeft"]) camPos[1] -= speed;
-
-    if (keys["ShiftLeft"]) camPos[1] -= speed;
+    if (warping) {
+        updateWarp();
+    } else {
+        if (keys["KeyW"]) camPos[2] -= speed;
+        if (keys["KeyS"]) camPos[2] += speed;
+        if (keys["KeyD"]) camPos[0] += speed;
+        if (keys["KeyA"]) camPos[0] -= speed;
+        if (keys["Space"]) camPos[1] += speed;
+        if (keys["ShiftLeft"]) camPos[1] -= speed;
+    }
     checkSun();
 
     eye = vec3(radius * Math.sin(theta) * Math.cos(phi),
@@ -523,6 +564,8 @@ function render() {
     for (var i = 0; i < numStars; i++) { //별 이동
         var s = starsArray[i];
 
+        if (warping) s[2] += 3;
+
         if (keys["KeyW"]) s[2] += speed;
         if (keys["KeyS"]) s[2] -= speed;
         if (keys["KeyD"]) s[0] -= speed;
@@ -543,8 +586,19 @@ function render() {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, flatten(starsArray));
 
     gl.useProgram(starProgram); //별그리기
+    if (warping) {
+        linesArray = [];
+        for (var i = 0; i < numStars; i++) {
+            var s = starsArray[i];
+            linesArray.push(s);
+            linesArray.push(vec4(s[0], s[1], s[2] - 15, 1));
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, lBuffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, flatten(linesArray));
+    } else {
+        gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
+    }
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, sBuffer);
     var sPos = gl.getAttribLocation(starProgram, "vPosition");
     gl.vertexAttribPointer(sPos, 4, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(sPos);
@@ -552,7 +606,8 @@ function render() {
     gl.uniformMatrix4fv(gl.getUniformLocation(starProgram, "modelViewMatrix"), false, flatten(lookAt(eye, at, up)));
     gl.uniformMatrix4fv(gl.getUniformLocation(starProgram, "projectionMatrix"), false, flatten(projectionMatrix));
 
-    gl.drawArrays(gl.POINTS, 0, numStars);
+    if (warping) gl.drawArrays(gl.LINES, 0, 2 * numStars);
+    else gl.drawArrays(gl.POINTS, 0, numStars);
 
     window.requestAnimFrame(render);
 }
